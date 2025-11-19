@@ -1,0 +1,225 @@
+<script>
+    // 🛑 CRITICAL: YOUR GOOGLE APPS SCRIPT URL HAS BEEN INSERTED HERE
+    const GOOGLE_APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzlmoUnxQICTj3-AKOYbBV34zUKDss5v68hueelu2HKA6JrqcLyig4uoQTBqdDi4o3G/exec'; 
+
+    function loadEmployeeData() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const employeeId = urlParams.get('id');
+
+        if (!employeeId) {
+            document.getElementById('name').textContent = 'ERROR: ID Missing';
+            return;
+        }
+
+        document.getElementById('name').textContent = 'Loading...';
+
+        // 1. Fetch data from the Google Sheets API Bridge
+        const fetchUrl = `${GOOGLE_APP_SCRIPT_URL}?id=${employeeId}`;
+
+        fetch(fetchUrl)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Check for errors (e.g., ID not found)
+                if (data.Error || data.ID === undefined) {
+                    document.getElementById('name').textContent = 'Employee Not Found (ID: ' + employeeId + ')';
+                    document.getElementById('title').textContent = '';
+                    console.error('API Error:', data.Error);
+                    return;
+                }
+
+                // 2. Populate the HTML placeholders with live data
+                document.getElementById('name').textContent = data.Name || '[Name Missing]';
+                
+                // IMPORTANT: Assumes column is renamed to "Title" or uses the key "Role in Company" from your sheet
+                document.getElementById('title').textContent = data.Title || data["Role in Company"] || '[Title Missing]'; 
+                
+                document.getElementById('phone-link').textContent = data.Mobile || '[Phone Missing]';
+                document.getElementById('phone-link').href = `tel:${data.Mobile}`;
+                document.getElementById('email-link').textContent = data.Email || '[Email Missing]';
+                document.getElementById('email-link').href = `mailto:${data.Email}`;
+                document.getElementById('website-link').textContent = 'Company Website';
+                document.getElementById('website-link').href = data.Website ? (data.Website.startsWith('http') ? data.Website : `https://${data.Website}`) : '#';
+                
+                // You will need to replace [COMPANY_LOGO_URL] and provide employee photos
+                if (data.PhotoURL) {
+                    document.getElementById('profile-photo').src = data.PhotoURL;
+                }
+
+                document.getElementById('last-updated').textContent = `Data last updated: ${data.LastUpdated || 'N/A'}`;
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                document.getElementById('name').textContent = 'Connection Error';
+            });
+    }
+
+    window.onload = loadEmployeeData;
+</script>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Employee Profile (EHAF)</title>
+    <style>
+        /* CSS from previous step, using EHAF blue and white palette */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f8f8;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .card-container {
+            width: 100%;
+            max-width: 450px;
+            margin: 0 auto;
+            background-color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            background-color: #004C99; 
+            color: white;
+            height: 25vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .company-logo-header {
+            max-width: 80%;
+            height: auto;
+            margin-bottom: 10px;
+        }
+        .photo-container {
+            position: absolute;
+            top: 25vh;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+        .profile-photo {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 6px solid white;
+            object-fit: cover;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        .body-section {
+            padding-top: 85px;
+            padding-bottom: 30px;
+            background-color: white;
+            min-height: 75vh;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            font-size: 2em;
+        }
+        h2 {
+            color: #004C99;
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        .contact-detail {
+            margin: 20px auto;
+            max-width: 80%;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+        .contact-detail:last-of-type {
+            border-bottom: none;
+        }
+        .contact-detail a {
+            color: #004C99;
+            text-decoration: none;
+            display: block;
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+        .icon {
+            margin-right: 15px;
+            font-size: 1.4em;
+            color: #004C99;
+        }
+        .save-button {
+            background-color: #004C99;
+            color: white;
+            padding: 18px 35px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin-top: 30px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transition: background-color 0.3s ease;
+        }
+        .save-button:hover { background-color: #003a7a; }
+        .signature-area {
+            border-top: 1px solid #eee;
+            padding-top: 25px;
+            margin-top: 40px;
+        }
+        .signature-area img {
+            max-width: 180px;
+            height: auto;
+            opacity: 0.9;
+        }
+        .last-updated {
+            font-size: 0.75em;
+            color: #888;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card-container">
+        <div class="header">
+            <img class="company-logo-header" src="[COMPANY_LOGO_URL]" alt="Company Logo">
+        </div>
+        
+        <div class="photo-container">
+            <img class="profile-photo" id="profile-photo" src="https://via.placeholder.com/150/004C99/FFFFFF?text=Photo" alt="Employee Photo">
+        </div>
+        
+        <div class="body-section">
+            <h1 id="name">[Loading Name...]</h1>
+            <h2 id="title">[Loading Title...]</h2>
+
+            <div class="contact-detail">
+                <span class="icon">📞</span> <a id="phone-link" href="#">[Phone Number]</a>
+            </div>
+            <div class="contact-detail">
+                <span class="icon">📧</span> <a id="email-link" href="#">[Email Address]</a>
+            </div>
+            <div class="contact-detail">
+                <span class="icon">🔗</span> <a id="website-link" href="#">Company Website</a>
+            </div>
+            
+            <button class="save-button" onclick="alert('This feature requires server-side logic to dynamically generate and serve the VCF file.')">
+                SAVE CONTACT
+            </button>
+
+            <div class="signature-area">
+                <img src="https://via.placeholder.com/180x60/f8f8f8?text=Digital+Signature" alt="Digital Signature">
+                <p class="last-updated" id="last-updated">Data last updated: [Date/Time from Database]</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
